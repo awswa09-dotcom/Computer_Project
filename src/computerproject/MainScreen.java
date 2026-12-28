@@ -1,10 +1,18 @@
 
 package computerproject; 
+import java.util.InputMismatchException;
+import computerproject.Exceptions.ComputerException;
+import computerproject.Exceptions.ComputerPoweredOffException;
+import computerproject.Exceptions.DivisionByZeroException;
+import computerproject.Exceptions.InsufficientMemoryException;
+import computerproject.Exceptions.InvalidInstructionException;
+import computerproject.Exceptions.InvalidMemoryAddressException;
 import java.util.Scanner;
 
 public class MainScreen {
     
     public static Computer Pc;
+    private static ProgramBuilder Builder;
     private static Scanner input  = new Scanner(System.in);
 
    enum enOptions {
@@ -24,7 +32,9 @@ public class MainScreen {
     UpgradeRAM,                      
     ReplaceCPU,
     DemonstratePolymorphism,
-    Exit                              
+    BuildProgram,
+    ExecuteProgram,
+    Exit                             
 }
     
     
@@ -409,9 +419,9 @@ public class MainScreen {
         }
       
         int Choice;
-        System.out.println("Do you want to\n1-)Allocate RAM\n2-)Release RAM");
+         System.out.println("Do you want to\n1-)Allocate RAM\n2-)Release RAM\n3-)Write to RAM\n4-)Read from RAM");
         Choice = input.nextInt();
-        while(Choice<1||Choice>2)
+         while(Choice<1||Choice>4)
         {
             System.out.println("Invalid,please enter correct choice :");
             Choice = input.nextInt();
@@ -427,19 +437,39 @@ public class MainScreen {
             }
             else{
                  System.out.println("Alocated Faild!");
-            }
-             
+            } 
+        }
+        
+        else if(Choice==2){
+        System.out.print("Enter Amount to Relaese :");
+         long Amount = input.nextLong();
+
+    if(Pc.getRam().ReleaseMemory(Amount)){
+        System.out.println("Released Successfully!");
+    }
+    else{
+         System.out.println("Released Faild!");
+    }
+}
+else{
+    System.out.print("Enter Address :");
+    long Address = input.nextLong();
+
+    try{
+        if(Choice==3){
+            System.out.print("Enter Value :");
+            int Value = input.nextInt();
+            Pc.getRam().WriteMemory(Address, Value);
+            System.out.println("Value written successfully!");
         }
         else{
-         System.out.print("Enter Amount to Relaese :");
-            long Amount = input.nextLong();
-            
-            if(Pc.getRam().ReleaseMemory(Amount)){
-                System.out.println("Released Successfully!");
-            }
-            else{
-                 System.out.println("Released Faild!");
-            }
+            System.out.println("Value = " + Pc.getRam().ReadMemory(Address));
+        }
+    }
+    catch(InvalidMemoryAddressException ex){
+        System.out.println("Memory Address Error: " + ex.getMessage());
+    }
+
              
         }
      
@@ -483,6 +513,125 @@ public class MainScreen {
     
     
     }
+    
+    private static void BuildProgramScreen() {
+
+    System.out.println("========== Build New Program ==========");
+
+    System.out.print("Enter Program Name: ");
+    String ProgramName = input.next();
+
+    System.out.print("Enter Required Memory: ");
+    long RequiredMemory = input.nextLong();
+
+    Builder = new ProgramBuilder();
+    Builder.CreateProgram(ProgramName, RequiredMemory);
+
+     AddInstructions();
+
+}
+ private static void AddInstructions() {
+
+    int Choice;
+    boolean Finished = false;
+
+    do {
+        System.out.println("\n========== Add Instruction ==========");
+        System.out.println("1-) LOAD");
+        System.out.println("2-) ADD");
+        System.out.println("3-) SUB");
+        System.out.println("4-) DIV");
+        System.out.println("5-) STORE");
+        System.out.println("6-) PRINT");
+        System.out.println("7-) HALT");
+        System.out.println("8-) Finish Adding Instructions");
+
+        System.out.print("Choose Instruction: ");
+        Choice = input.nextInt();
+
+        Instruction.Opcode Operation = null;
+        Integer Operand = null;
+
+        switch (Choice) {
+            case 1: Operation = Instruction.Opcode.LOAD; break;
+            case 2: Operation = Instruction.Opcode.ADD; break;
+            case 3: Operation = Instruction.Opcode.SUB; break;
+            case 4: Operation = Instruction.Opcode.DIV; break;
+            case 5: Operation = Instruction.Opcode.STORE; break;
+            case 6: Operation = Instruction.Opcode.PRINT; break;
+
+            case 7:
+                Operation = Instruction.Opcode.HALT;
+                Finished = true;
+                break;
+
+            case 8:
+                System.out.println("Program finished. HALT instruction will be added automatically.");
+                Operation = Instruction.Opcode.HALT;
+                Finished = true;
+                break;
+            default:
+                System.out.println("Invalid choice!");
+                continue;
+        }
+
+        if (Operation == Instruction.Opcode.LOAD ||
+            Operation == Instruction.Opcode.ADD ||
+            Operation == Instruction.Opcode.SUB ||
+            Operation == Instruction.Opcode.DIV ||
+            Operation == Instruction.Opcode.STORE) {
+
+            System.out.print("Enter Operand: ");
+            Operand = input.nextInt();
+        }
+
+        if (Operation!=null) {
+            try {
+                Builder.AddInstruction(Operation, Operand);
+                System.out.println("Instruction added successfully!");
+            }
+            catch (InvalidInstructionException ex) {
+                System.out.println("Error: " + ex.getMessage());
+            }
+        }
+
+    } while (!Finished);    
+}
+    
+    private static void ExecuteProgramScreen() {
+
+    if (Builder == null || Builder.getCurrentProgram() == null) {
+        System.out.println("Error: No program has been created yet.");
+        return;
+    }
+
+    try {
+        Pc.ExecuteProgram(Builder.getCurrentProgram()); 
+        
+    } catch (ComputerPoweredOffException ex) {
+        System.out.println("Execution Failed: " + ex.getMessage());
+    } catch (InsufficientMemoryException ex) {
+
+        System.out.println("Memory Error: " + ex.getMessage());
+
+    } catch (DivisionByZeroException ex) {
+
+        System.out.println("Arithmetic Error: " + ex.getMessage());
+
+    } catch (InvalidMemoryAddressException ex) {
+
+        System.out.println("Memory Address Error: " + ex.getMessage());
+
+    } catch (InvalidInstructionException ex) {
+
+        System.out.println("Instruction Error: " + ex.getMessage()); 
+    }  
+}
+    
+    
+    
+    
+    
     private static void Perform(enOptions Option){
     
      switch (Option) {
@@ -549,7 +698,13 @@ public class MainScreen {
         case DemonstratePolymorphism :
             DemonstratePolymorphism();
             break;
-        case Exit:
+            case BuildProgram:
+             BuildProgramScreen();
+            break; 
+            case ExecuteProgram:
+            ExecuteProgramScreen();
+            break;
+           case Exit:
             break;
 
         default:
@@ -566,7 +721,7 @@ public class MainScreen {
     System.out.println("Please Enter option : ");
     Choice = input.nextInt();
 
-    while(Choice > 17 || Choice < 1) {
+    while(Choice > 19 || Choice < 1) {
         System.out.println("Invalid, Pls Enter another choice :");
         Choice = input.nextInt();
     }
@@ -595,30 +750,41 @@ public class MainScreen {
         System.out.println("14-) Upgrade RAM");
         System.out.println("15-) Replace CPU"); 
         System.out.println("16-)Demonstrate Polymorphism");
-        System.out.println("17-) Exit");
+        System.out.println("17-) Build a Program");
+        System.out.println("18-) Execute a Program");
+        System.out.println("19-) Exit"); 
         System.out.println("---------------------------------------------------");
         
       }
-       public static  void RUN()
-       {
-           while(true){
-          DisplayMenu();
-          int SelectedChoice = Choice(); 
-          if(SelectedChoice==17)
-          {break;}
-          
-        if((Pc == null && SelectedChoice != 1)&&SelectedChoice!=16) {
-        System.out.println("Please Create Computer first!");
-        continue;
-        } 
-         Perform(enOptions.values()[SelectedChoice - 1]);
-         
-          }
-       
-     }
-       
+      public static  void RUN()
+    {
+              while(true){
+                  DisplayMenu();
+
+        try{
+            int SelectedChoice = Choice();
+
+            if(SelectedChoice==19)
+            {break;}
+
+            if (Pc == null&&SelectedChoice!= 1&&SelectedChoice!=16&&SelectedChoice!=17){
+                System.out.println("Please Create Computer first!");
+                continue;
+            }
+
+            Perform(enOptions.values()[SelectedChoice - 1]);
+        }
+        catch(InputMismatchException ex){
+            System.out.println("Invalid input! Please enter a valid number.");
+            input.nextLine();
+        }
+        catch(IllegalArgumentException ex){
+            System.out.println("Error: " + ex.getMessage());
+        }
     }
-    
+}
+      
+}
     
     
     

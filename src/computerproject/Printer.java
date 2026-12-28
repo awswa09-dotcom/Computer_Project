@@ -42,5 +42,4 @@ public void Disconnect() {
     IsConnected = false;
     System.out.println(Name + " Disconnected Successfully!");
 }
-
     }

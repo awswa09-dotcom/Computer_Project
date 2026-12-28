@@ -2,6 +2,11 @@
 package computerproject;
  
 import java.util.ArrayList;
+import computerproject.Exceptions.ComputerPoweredOffException;
+import computerproject.Exceptions.DivisionByZeroException; 
+import computerproject.Exceptions.InsufficientMemoryException;
+import computerproject.Exceptions.InvalidInstructionException;
+import computerproject.Exceptions.InvalidMemoryAddressException;
 
 public class Computer {
     enum PowerStatus {
@@ -159,7 +164,6 @@ public class Computer {
         
        this.storage = NewStorage;
        return true; 
-     
      }
      
      
@@ -201,4 +205,79 @@ public class Computer {
                return null;
           return ConnectedDevices.get(Index);
          }
+         
+         
+         
+       public void ExecuteProgram(Program CurrentProgram)
+       throws ComputerPoweredOffException,
+               InsufficientMemoryException,
+               InvalidInstructionException,
+               DivisionByZeroException,
+               InvalidMemoryAddressException {
+
+     
+    if (!IsPowerOn()) {
+        throw new ComputerPoweredOffException(
+                "Cannot execute a program. Computer is powered off.");
+    }
+
+     
+    if (cpu==null||ram==null) {
+        throw new InvalidInstructionException(
+                "CPU or RAM is not initialized.");
+    }
+
+    
+    if (CurrentProgram == null||!CurrentProgram.IsValidProgram()) {
+    throw new InvalidInstructionException(
+            "Cannot execute an invalid program.");
+     }
+    
+    
+    long RequiredMemory = CurrentProgram.getRequiredMemory();
+
+    
+    if (RequiredMemory < CurrentProgram.InstructionsCount()) {
+        throw new InsufficientMemoryException(
+                "Required memory is insufficient for program instructions.");
+    }
+
+     
+    if (!ram.AllocateMemory(RequiredMemory)) {
+        throw new InsufficientMemoryException(
+                "Not enough available RAM to execute this program.");
+    }
+    /*ram*/
+    /*
+    load 10
+    
+    */
+    
+    
+    
+    /*program*/
+    /*
+    1 load 10
+    2 add  20 
+    3 print
+    4  halt 
+    */
+    
+System.out.println("Program: " + CurrentProgram.getProgramName());
+System.out.println("Loading program into RAM..."); 
+try{ 
+    for (int i = 0; i < CurrentProgram.InstructionsCount(); i++) { 
+        ram.WriteInstruction(i,CurrentProgram.GetInstruction(i)); 
+    }  
+    System.out.println("Starting CPU execution...");
+    cpu.ExecuteProgram(ram);
+    System.out.println("Program completed successfully.");
+} finally {  
+    ram.ReleaseMemory(RequiredMemory);
+    System.out.println("Memory released.");
+}
+}
+       
+       
+      
 }

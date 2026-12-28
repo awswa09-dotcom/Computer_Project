@@ -6,14 +6,21 @@ public abstract class Storage {
     private long TotalCapacity;
     private long UsedCapacity;
 
-    public Storage(String DeviceName, long TotalCapacity) {
-        this.DeviceName = DeviceName;
-        
-        
-            if(TotalCapacity > 0)
-           this.TotalCapacity = TotalCapacity;
-     
+   public Storage(String DeviceName, long TotalCapacity) {
+       
+    if (DeviceName == null || DeviceName.trim().isEmpty()) {
+        throw new IllegalArgumentException("Device name cannot be empty.");
     }
+    
+    if (TotalCapacity <=0) {
+        throw new IllegalArgumentException("Storage capacity must be positive.");
+    } 
+    
+    this.DeviceName = DeviceName.trim();
+    this.TotalCapacity = TotalCapacity;
+    this.UsedCapacity = 0;
+    
+   }
      
     public String getDeviceName() {
         return DeviceName;
